@@ -1,0 +1,46 @@
+---
+title: "Installation"
+description: "One static binary — any Linux distro, no dependencies"
+icon: "download"
+---
+
+pmr is Linux-only (unix sockets + signals; the daemon is nix-native).
+
+## Prebuilt static binary (recommended)
+
+Works on any distro — musl static, zero dependencies:
+
+```sh
+curl -fsSL https://github.com/zdanysfa/pmr/releases/latest/download/pmr-$(curl -fsSL https://api.github.com/repos/zdanysfa/pmr/releases/latest | grep -oP '"tag_name": "\K[^"]+')-x86_64-unknown-linux-musl.tar.gz | sudo tar xz -C /usr/local/bin
+```
+
+`aarch64-unknown-linux-musl` builds are attached to every
+[release](https://github.com/zdanysfa/pmr/releases) too.
+
+## With cargo
+
+```sh
+cargo install --git https://github.com/zdanysfa/pmr
+```
+
+## Build once, copy anywhere
+
+No Rust on the server? Build a fully-static binary and copy it:
+
+```sh
+cargo build --release --target x86_64-unknown-linux-musl
+scp target/x86_64-unknown-linux-musl/release/pmr user@vps:/usr/local/bin/
+```
+
+## Verify + niceties
+
+```sh
+pmr --version
+pmr completions bash | sudo tee /etc/bash_completion.d/pmr   # also zsh/fish
+```
+
+The first command you run prints a welcome banner and auto-spawns the daemon.
+
+<Card title="Quickstart" icon="bolt" href="/quickstart">
+  Start your first process in 30 seconds.
+</Card>

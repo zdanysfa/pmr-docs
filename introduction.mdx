@@ -1,0 +1,56 @@
+---
+title: "Introduction"
+description: "pmr — the pm2 workflow, rewritten in Rust. Efficient, fast, production-grade."
+icon: "rocket"
+---
+
+**pmr** is a production process manager: it keeps your apps alive 24/7 —
+crash → restart, over-memory → restart, reboot → resurrect — with the exact
+workflow you already know from pm2, in one small static binary with **no
+Node.js runtime required**.
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│ id   name     namespace   pid      uptime   ↺   status   cpu    mem │
+╞═════════════════════════════════════════════════════════════════════╡
+│ 0    api      default     130116   2d 4h    0   online   0.3%   54mb│
+│ 1    worker   default     130117   2d 4h    2   online   1.1%   80mb│
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+## Why pmr
+
+Measured on the same machine, same workload (methodology in
+[Benchmarks](/benchmarks)):
+
+|                      | pmr                 | pm2 v7                     |
+| -------------------- | ------------------- | -------------------------- |
+| Daemon memory (RSS), idle → 25 procs | **5.6 → 7.0 MB** | 78.9 → 94.1 MB (**13–14× more**) |
+| Cold start (`ping`)  | **104 ms**          | 444 ms                     |
+| `ls` latency with 25 procs | **4 ms**      | 212 ms                     |
+| Restart 25 processes | **36 ms**           | 1 908 ms                   |
+| Log flood drain @ daemon CPU | **141 k lines/s @ 66 %** | 131 k lines/s @ 111 % |
+| Install footprint    | **one 3.4 MB binary** | Node.js runtime + node_modules |
+
+## Beyond pm2
+
+- **Native log rotation** — `max_log_size: 10M` per app; no external module.
+- **Health checks** — restart an app that is "online" but hung; pm2 has no equivalent.
+- **Live-only logs** — `--no-log-file`: zero disk I/O while `pmr logs` streams live.
+- **Zero-coupling mode** — `--disable-logs`: no pipe between app and daemon at all.
+- **`runtime: bun`** — declare the runtime by name, binary auto-resolved.
+- **Rust library** — the CLI is a thin layer over a public crate API.
+
+## pm2 semantics, faithfully
+
+Built from a line-by-line audit of pm2 v7.0.3: the same state machine
+(`launching → online → stopping → stopped | errored | waiting restart`), the
+same kill sequence (SIGINT → 1600 ms → SIGKILL, process-group treekill), the
+same restart policy (`max_restarts`, `min_uptime` unstable detection,
+exponential backoff ×1.5 capped at 15 s), `cron_restart`,
+`max_memory_restart`, `watch`, `save`/`resurrect`, systemd `startup` —
+and pm2 field spellings are accepted in ecosystem files.
+
+<Card title="Install pmr" icon="download" href="/installation">
+  One static binary — any Linux distro, no dependencies.
+</Card>

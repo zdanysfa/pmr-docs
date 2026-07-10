@@ -1,47 +1,79 @@
 ---
 title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+description: "First process, daily commands, surviving reboots"
+icon: "bolt"
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
+## First process
 
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
+```sh
+pmr start app.js
+```
 
-## Prerequisites
+That single command:
+1. Spawns the pmr daemon in the background (first time only).
+2. Detects the interpreter from the extension (`.js` → node, `.py` → python3,
+   `.sh` → bash, `.rb` → ruby, `.pl` → perl, `.php` → php; no extension → run directly).
+3. Starts the app, captures stdout/stderr into `~/.pmr/logs/`, and restarts it
+   if it crashes.
 
-Before you begin, you must have:
+Check on it:
 
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
+```sh
+pmr ls          # table: id, name, pid, uptime, restarts, status, cpu, mem
+pmr logs app    # last 15 lines + live stream (Ctrl-C to detach; app keeps running)
+pmr describe 0  # full detail for one process
+```
 
-## Get started
+## Daily commands
 
-<Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+```sh
+pmr stop app         # stop (stays in the list)
+pmr restart app      # restart
+pmr delete app       # stop + remove from the list
+pmr restart all      # targets: name | id | all
+pmr flush            # truncate log files
+pmr monit            # live TUI dashboard (q to quit)
+```
 
-    ```bash
-    npm install your-package
-    ```
-  </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
+## Multiple instances
 
-    ```bash
-    your-cli init
-    ```
-  </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
+```sh
+pmr start server.js --name web -i 4
+```
 
-    ```bash
-    your-cli start
-    ```
-  </Step>
-</Steps>
+Four processes; each gets `NODE_APP_INSTANCE` = 0..3 (rename the variable with
+`instance_var`). Scale later with `pmr scale web 8`. Port sharing is your app's
+job (`SO_REUSEPORT`), pmr does not proxy.
 
-<Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
+## Ecosystem file
 
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
-</Tip>
+```sh
+pmr init             # writes a commented ecosystem.yaml
+pmr start ecosystem.yaml
+pmr start ecosystem.yaml --env production   # applies the env_production overlay
+```
+
+See [configuration.md](/configuration) for every field.
+
+## Surviving reboots
+
+```sh
+pmr save             # snapshot the process list
+pmr startup          # systemd unit — asks sudo itself on a terminal
+```
+
+Details (VPS hardening, logrotate, 24/7 operation): [production.md](/production).
+
+## Where things live
+
+```
+~/.pmr/                 # override with PMR_HOME
+├── rpc.sock            # daemon socket
+├── pmr.pid             # daemon pid (flock singleton guard)
+├── pmr.log             # daemon's own log
+├── dump.pmr            # saved process list (pmr save / resurrect)
+├── logs/<name>-<id>-out.log
+├── logs/<name>-<id>-error.log
+└── pids/<name>-<id>.pid
+```
